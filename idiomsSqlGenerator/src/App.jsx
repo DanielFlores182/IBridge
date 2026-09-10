@@ -1,3 +1,4 @@
+// src/App.jsx
 import { useState, useEffect } from "react"
 import { Zap } from "lucide-react"
 import TitleBar from "./components/TitleBar.jsx"
@@ -5,16 +6,16 @@ import DropZone from "./components/DropZone.jsx"
 import OutputConsole from "./components/OutputConsole.jsx"
 import InfoSection from "./components/InfoSection.jsx"
 import { parseDBSFile } from "./utils/dbsParser.js"
+import { buildGenerationOrder } from "./utils/idiomsCoreMapper.js"
+import { getEntityDetails } from "./utils/dbsEntityParser.js"
+import { generateAllEntities } from "./utils/mainGenerator.js"
 import "./App.css"
 
 export default function App() {
   const [theme, setTheme] = useState("light")
-  
   const [file, setFile] = useState(null)
   const [output, setOutput] = useState("")
   const [isGenerating, setIsGenerating] = useState(false)
-  
-  const [jsonData, setJsonData] = useState(null)
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme)
@@ -29,21 +30,40 @@ export default function App() {
     }
 
     setIsGenerating(true)
-    setOutput("> parsing schema ................\n> generating output.txt ......... running")
+    setOutput("> parsing schema ................\n> generating java entities ......... running")
 
     try {
+      // 1. Recogemos el reporte inicial con la lista de entidades y relaciones de idioms
       const { report, jsonData: parsedData } = await parseDBSFile(file)
-      
-      setTimeout(() => {
-        setOutput(report)            
-        setJsonData(parsedData)     
-        setIsGenerating(false)
+      const xmlText = await file.text()
 
-      }, 600)
+      // 2. Resolver orden y perfiles
+      const { generationOrder, entityProfiles } = buildGenerationOrder(parsedData)
+
+      // 3. Extraer detalle atómico de cada entidad
+      const fullEntitiesData = generationOrder.map((entityName) => {
+        const details = getEntityDetails(xmlText, entityName)
+        const profile = entityProfiles[entityName]
+        return { entityName, details, profile }
+      })
+
+      // 4. Generar el código Java en texto plano pasando la lista de datos y el xmlText
+const plainTextJavaCode = generateAllEntities(fullEntitiesData, xmlText);
+      setTimeout(() => {
+        
+        // 5. Unimos el reporte inicial de idioms arriba y el código generado abajo
+        const combinedOutput = `${report}\n\n` +
+          `// ========================================================\n` +
+          `// GENERATED JAVA ENTITIES CODE\n` +
+          `// ========================================================\n\n` +
+          plainTextJavaCode;
+
+        setOutput(combinedOutput)
+        setIsGenerating(false)
+      }, 400)
 
     } catch (error) {
       setOutput(`> parsing schema ................ ERROR\n// Error details: ${error.message}`)
-      setJsonData(null)
       setIsGenerating(false)
     }
   }
@@ -59,7 +79,7 @@ export default function App() {
           BRIDGE
         </h1>
         <p className="blurb">
-          browse a dbschema format project file, run the generator, and get a plain-text output you can run in PostgreSQL grounded with Idioms. Rough. Fast. Offline. Theory-backed.
+          browse a dbschema format project file, run the generator, and get plain-text JPA Java entity files.
         </p>
       </div>
 
@@ -82,7 +102,7 @@ export default function App() {
       <InfoSection />
 
       <p className="footer mono-caps">
-        i-bridge v1.0 · {theme === "dark" ? "grey-amber build" : "matcha-light build"} · designed for fast concept implementation
+        i-bridge v1.0 · {theme === "dark" ? "grey-amber build" : "matcha-light build"}
       </p>
     </main>
   )
