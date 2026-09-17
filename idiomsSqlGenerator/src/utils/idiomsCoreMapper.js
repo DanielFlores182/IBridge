@@ -32,7 +32,7 @@ export function buildGenerationOrder(jsonData) {
         parent_of: [],
         classifier_of: [],
         master_of: [],
-        component_of: [],
+        composer_of: [],
         historical_entity: []
       }
     };
@@ -78,7 +78,7 @@ export function buildGenerationOrder(jsonData) {
   idioms.composition.forEach(rel => {
     rel.strong.forEach(strongEntity => {
       addDependency(rel.weak, strongEntity);
-      entityProfiles[strongEntity].weak_entities.component_of.push(rel.weak); 
+      entityProfiles[strongEntity].weak_entities.composer_of.push(rel.weak); 
     });
     entityProfiles[rel.weak].strong_entities.composed_by.push(...rel.strong);
   });

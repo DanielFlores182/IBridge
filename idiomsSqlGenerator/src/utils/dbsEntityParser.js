@@ -32,20 +32,45 @@ export function getEntityDetails(xmlInput, tableName) {
     return null;
   }
 
-  // 3. Extraer el detalle de las columnas
-  const columnsNodeList = targetTable.getElementsByTagName("column");
-  const columns = [];
+  // 3. Extraer Claves Primarias definidas en bloques <index unique="PRIMARY_KEY">
   const primaryKeyCols = [];
+  const indexNodeList = targetTable.getElementsByTagName("index");
 
-  Array.from(columnsNodeList).forEach(col => {
+  Array.from(indexNodeList).forEach(index => {
+    const uniqueAttr = index.getAttribute("unique");
+    const nameAttr = index.getAttribute("name") || "";
+
+    if (uniqueAttr === "PRIMARY_KEY" || nameAttr.toLowerCase().startsWith("pk_")) {
+      const idxCols = index.getElementsByTagName("column");
+      Array.from(idxCols).forEach(idxCol => {
+        const colName = idxCol.getAttribute("name");
+        if (colName && !primaryKeyCols.includes(colName)) {
+          primaryKeyCols.push(colName);
+        }
+      });
+    }
+  });
+
+  // 4. Extraer SOLO las columnas directas de la tabla (evitando las columnas de los índices)
+  const allColumnsList = targetTable.getElementsByTagName("column");
+  const columns = [];
+
+  Array.from(allColumnsList).forEach(col => {
+    // Filtrar: solo procesar nodos <column> que sean hijos directos de <table> (tienen 'type')
+    if (col.parentNode !== targetTable && !col.hasAttribute("type")) {
+      return;
+    }
+
     const name = col.getAttribute("name");
     const type = col.getAttribute("type") || "VARCHAR";
     const length = col.getAttribute("length");
     const decimal = col.getAttribute("decimal");
     const mandatory = col.getAttribute("mandatory") === "y";
-    const pk = col.getAttribute("pk") === "y"; // Marca de clave primaria en DbSchema
+    const pkAttr = col.getAttribute("pk") === "y";
 
-    if (pk) {
+    const isPk = pkAttr || primaryKeyCols.includes(name);
+
+    if (isPk && !primaryKeyCols.includes(name)) {
       primaryKeyCols.push(name);
     }
 
@@ -54,12 +79,12 @@ export function getEntityDetails(xmlInput, tableName) {
       type,
       length: length ? parseInt(length, 10) : null,
       decimal: decimal ? parseInt(decimal, 10) : null,
-      isNullable: !mandatory, // Si es mandatory 'y', no admite nulos
-      isPk: pk
+      isNullable: !mandatory,
+      isPk
     });
   });
 
-  // 4. Extraer claves foráneas (FK) locales si se necesitan directamente
+  // 5. Extraer claves foráneas (FK) locales
   const fksNodeList = targetTable.getElementsByTagName("fk");
   const foreignKeys = [];
 
@@ -68,7 +93,6 @@ export function getEntityDetails(xmlInput, tableName) {
     const toTable = fk.getAttribute("to_table");
     const fkType = fk.getAttribute("type");
     
-    // Mapear qué columnas locales componen esta FK
     const fkColumns = [];
     const fkColsList = fk.getElementsByTagName("fk_column");
     Array.from(fkColsList).forEach(fkCol => {
@@ -90,7 +114,7 @@ export function getEntityDetails(xmlInput, tableName) {
     tableName,
     columns,
     primaryKeys: primaryKeyCols,
-    isCompositePk: primaryKeyCols.length > 1, // Si tiene más de una PK (para @EmbeddedId)
+    isCompositePk: primaryKeyCols.length > 1,
     foreignKeys
   };
 }
