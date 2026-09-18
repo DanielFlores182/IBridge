@@ -174,7 +174,7 @@ ${gettersSettersCode}    @Override
         ${pkClassName} other = (${pkClassName}) object;
         ${pkColumns.map(c => {
           const name = toCamelCase(c.name);
-          return `if ((this.${name} == null && other.${name} != null) || (this.${name} != null && !this.${name}.equals(other.${name}))) return false;`;
+          return `if ((this.${name} == null && other.${name} != null) \vert{}\vert{} (this.${name} != null && !this.${name}.equals(other.${name}))) return false;`;
         }).join('\n        ')}
         return true;
     }
@@ -270,13 +270,6 @@ function buildBasicAttributes(details, profile, imports) {
 
 /**
  * PASO 2 (Módulo B): Generación de Relaciones
- * - IS_A_W (strong.is_a -> @OneToOne)
- * - IS_A_S (weak.parent_of -> @OneToOne)
- * - CLASSIFIER (weak.classifier_of -> @OneToMany)
- * - CLASSIFIED (strong.classified_by -> @ManyToOne)
- * - MASTER (weak.master_of -> @OneToMany)
- * - DETAIL (strong.detail_of -> @ManyToOne con insertable=false, updatable=false)
- * - RECURSIVE (@OneToMany + @ManyToOne)
  */
 function buildRelationships(details, profile, imports) {
   let relationsAttributes = '';
@@ -286,7 +279,7 @@ function buildRelationships(details, profile, imports) {
   const strong = profile?.strong_entities || {};
   const isReflexive = profile?.is_reflexive || resolveEntityType(profile) === 'RECURSIVE';
 
-  // Caso 1: IS_A_W (strong.is_a -> @OneToOne con insertable=false, updatable=false)
+  // Caso 1: IS_A_W (strong.is_a -> @OneToOne)
   if (strong.is_a && strong.is_a.length > 0) {
     imports.add('import jakarta.persistence.OneToOne;');
     imports.add('import jakarta.persistence.JoinColumn;');
@@ -382,7 +375,99 @@ function buildRelationships(details, profile, imports) {
     });
   }
 
-  // Caso 5: DETAIL (strong.detail_of -> @ManyToOne con insertable=false, updatable=false)
+  // Caso 5: HISTORICAL_MAIN (weak.historical_entity -> 2x @OneToMany)
+  if (weak.historical_entity && weak.historical_entity.length > 0) {
+    imports.add('import jakarta.persistence.OneToMany;');
+    imports.add('import jakarta.persistence.CascadeType;');
+    imports.add('import java.util.Collection;');
+
+    weak.historical_entity.forEach(item => {
+      const targetEntityName = typeof item === 'object' ? (item.entity || item.target_entity || item.name) : item;
+      const targetClassName = toPascalCase(targetEntityName);
+
+      const mappedBy1 = toCamelCase(details.tableName);
+      const mappedBy2 = `${mappedBy1}1`;
+
+      const collectionBase = `${toCamelCase(targetEntityName)}Collection`;
+      const collection1 = collectionBase;
+      const collection2 = `${collectionBase}1`;
+
+      const pascalCollection1 = toPascalCase(collection1);
+      const pascalCollection2 = toPascalCase(collection2);
+
+      relationsAttributes += `    @OneToMany(cascade = CascadeType.ALL, mappedBy = "${mappedBy1}")\n`;
+      relationsAttributes += `    private Collection<${targetClassName}> ${collection1};\n`;
+      relationsAttributes += `    @OneToMany(cascade = CascadeType.ALL, mappedBy = "${mappedBy2}")\n`;
+      relationsAttributes += `    private Collection<${targetClassName}> ${collection2};\n\n`;
+
+      relationsGettersSetters += `    public Collection<${targetClassName}> get${pascalCollection1}() {\n`;
+      relationsGettersSetters += `        return ${collection1};\n    }\n\n`;
+      relationsGettersSetters += `    public void set${pascalCollection1}(Collection<${targetClassName}> ${collection1}) {\n`;
+      relationsGettersSetters += `        this.${collection1} = ${collection1};\n    }\n\n`;
+
+      relationsGettersSetters += `    public Collection<${targetClassName}> get${pascalCollection2}() {\n`;
+      relationsGettersSetters += `        return ${collection2};\n    }\n\n`;
+      relationsGettersSetters += `    public void set${pascalCollection2}(Collection<${targetClassName}> ${collection2}) {\n`;
+      relationsGettersSetters += `        this.${collection2} = ${collection2};\n    }\n\n`;
+    });
+  }
+
+  // Caso 6: HISTORICAL (strong.historical_reflexive_main -> 2x @ManyToOne)
+  if (strong.historical_reflexive_main && strong.historical_reflexive_main.length > 0) {
+    imports.add('import jakarta.persistence.ManyToOne;');
+    imports.add('import jakarta.persistence.JoinColumn;');
+
+    strong.historical_reflexive_main.forEach(item => {
+      const targetEntityName = typeof item === 'object' ? (item.entity || item.target_entity || item.name) : item;
+      const targetClassName = toPascalCase(targetEntityName);
+
+      let fk1 = `id_${targetEntityName}`;
+      let fk2 = `id_copiloto`;
+      let refCol = `id_${targetEntityName}`;
+
+      if (details.primaryKeys && details.primaryKeys.length >= 2) {
+        fk1 = details.primaryKeys[0];
+        fk2 = details.primaryKeys[1];
+      } else if (details.columns && details.columns.filter(c => c.isPk).length >= 2) {
+        const pkCols = details.columns.filter(c => c.isPk);
+        fk1 = pkCols[0].name;
+        fk2 = pkCols[1].name;
+      }
+
+      if (typeof item === 'object') {
+        if (item.fk_columns && item.fk_columns.length >= 2) {
+          fk1 = item.fk_columns[0];
+          fk2 = item.fk_columns[1];
+        }
+        if (item.referenced_column) refCol = item.referenced_column;
+      }
+
+      const attr1 = toCamelCase(targetEntityName);
+      const attr2 = `${attr1}1`;
+      const pascalAttr1 = toPascalCase(attr1);
+      const pascalAttr2 = toPascalCase(attr2);
+
+      relationsAttributes += `    @JoinColumn(name = "${fk1}", referencedColumnName = "${refCol}", insertable = false, updatable = false)\n`;
+      relationsAttributes += `    @ManyToOne(optional = false)\n`;
+      relationsAttributes += `    private ${targetClassName} ${attr1};\n`;
+
+      relationsAttributes += `    @JoinColumn(name = "${fk2}", referencedColumnName = "${refCol}", insertable = false, updatable = false)\n`;
+      relationsAttributes += `    @ManyToOne(optional = false)\n`;
+      relationsAttributes += `    private ${targetClassName} ${attr2};\n\n`;
+
+      relationsGettersSetters += `    public ${targetClassName} get${pascalAttr1}() {\n`;
+      relationsGettersSetters += `        return ${attr1};\n    }\n\n`;
+      relationsGettersSetters += `    public void set${pascalAttr1}(${targetClassName} ${attr1}) {\n`;
+      relationsGettersSetters += `        this.${attr1} = ${attr1};\n    }\n\n`;
+
+      relationsGettersSetters += `    public ${targetClassName} get${pascalAttr2}() {\n`;
+      relationsGettersSetters += `        return ${attr2};\n    }\n\n`;
+      relationsGettersSetters += `    public void set${pascalAttr2}(${targetClassName} ${attr2}) {\n`;
+      relationsGettersSetters += `        this.${attr2} = ${attr2};\n    }\n\n`;
+    });
+  }
+
+  // Caso 7: DETAIL (strong.detail_of -> @ManyToOne)
   if (strong.detail_of && strong.detail_of.length > 0) {
     imports.add('import jakarta.persistence.ManyToOne;');
 
@@ -454,7 +539,7 @@ function buildRelationships(details, profile, imports) {
     });
   }
 
-  // Caso 6: CLASSIFIED (strong.classified_by -> @ManyToOne)
+  // Caso 8: CLASSIFIED (strong.classified_by -> @ManyToOne)
   if (strong.classified_by && strong.classified_by.length > 0) {
     imports.add('import jakarta.persistence.ManyToOne;');
     imports.add('import jakarta.persistence.JoinColumn;');
@@ -481,7 +566,7 @@ function buildRelationships(details, profile, imports) {
     });
   }
 
-  // Caso 7: RECURSIVE / REFLEXIVE
+  // Caso 9: RECURSIVE / REFLEXIVE
   if (isReflexive) {
     const reflexiveInfo = getReflexiveFkInfo(details, profile);
     if (reflexiveInfo) {
@@ -592,6 +677,14 @@ export function generateJavaEntity(entityName, profile, xmlInput) {
     const argsStr = pkCols.map(c => toCamelCase(c.name)).join(', ');
 
     constructorsStr += `    public ${className}(${pkClassName} ${pkVarName}) {\n        this.${pkVarName} = ${pkVarName};\n    }\n\n`;
+
+    if (result.mandatoryFields && result.mandatoryFields.length > 0) {
+      const mandatoryParams = result.mandatoryFields.map(f => `${f.javaType} ${f.name}`).join(', ');
+      const mandatoryAssignments = result.mandatoryFields.map(f => `        this.${f.name} = ${f.name};`).join('\n');
+      
+      constructorsStr += `    public ${className}(${pkClassName} ${pkVarName}, ${mandatoryParams}) {\n        this.${pkVarName} = ${pkVarName};\n${mandatoryAssignments}\n    }\n\n`;
+    }
+
     constructorsStr += `    public ${className}(${paramsStr}) {\n        this.${pkVarName} = new ${pkClassName}(${argsStr});\n    }`;
   } else {
     constructorsStr += `    public ${className}(${result.pkType} ${result.pkNameCamel}) {\n        this.${result.pkNameCamel} = ${result.pkNameCamel};\n    }`;
