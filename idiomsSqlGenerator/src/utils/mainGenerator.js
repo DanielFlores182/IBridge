@@ -22,6 +22,7 @@ export function resolveEntityType(profile) {
   if (weak.parent_of && weak.parent_of.length > 0) return 'IS_A_S';
   if (weak.classifier_of && weak.classifier_of.length > 0) return 'CLASSIFIER';
   if (weak.master_of && weak.master_of.length > 0) return 'MASTER';
+  if (weak.composer_of && weak.composer_of.length > 0) return 'COMPOSER';
   if (weak.component_of && weak.component_of.length > 0) return 'COMPOSER';
   if (weak.historical_entity && weak.historical_entity.length > 0) return 'HISTORICAL_MAIN';
 
@@ -82,6 +83,30 @@ function getFkColumnsToSkip(details, profile) {
     strong.detail_of.forEach(item => {
       if (typeof item === 'object' && item.fk_column) {
         fkColumns.add(item.fk_column.toLowerCase());
+      }
+    });
+  }
+
+  if (strong.composed_by && strong.composed_by.length > 0) {
+    strong.composed_by.forEach(item => {
+      if (typeof item === 'object') {
+        if (item.fk_columns && Array.isArray(item.fk_columns)) {
+          item.fk_columns.forEach(col => fkColumns.add(col.toLowerCase()));
+        } else if (item.fk_column) {
+          fkColumns.add(item.fk_column.toLowerCase());
+        }
+      }
+    });
+  }
+
+  if (strong.historical_reflexive_main && strong.historical_reflexive_main.length > 0) {
+    strong.historical_reflexive_main.forEach(item => {
+      if (typeof item === 'object') {
+        if (item.fk_columns && Array.isArray(item.fk_columns)) {
+          item.fk_columns.forEach(col => fkColumns.add(col.toLowerCase()));
+        } else if (item.fk_column) {
+          fkColumns.add(item.fk_column.toLowerCase());
+        }
       }
     });
   }
@@ -375,7 +400,32 @@ function buildRelationships(details, profile, imports) {
     });
   }
 
-  // Caso 5: HISTORICAL_MAIN (weak.historical_entity -> 2x @OneToMany)
+  // Caso 5: COMPOSER (weak.composer_of / weak.component_of -> @OneToMany)
+  const composerList = weak.composer_of || weak.component_of;
+  if (composerList && composerList.length > 0) {
+    imports.add('import jakarta.persistence.OneToMany;');
+    imports.add('import jakarta.persistence.CascadeType;');
+    imports.add('import java.util.Collection;');
+
+    composerList.forEach(item => {
+      const targetEntityName = typeof item === 'object' ? (item.entity || item.target_entity || item.name) : item;
+      const targetClassName = toPascalCase(targetEntityName);
+
+      const collectionAttrName = `${toCamelCase(targetEntityName)}Collection`;
+      const pascalCollectionAttr = toPascalCase(collectionAttrName);
+      const mappedByProp = toCamelCase(details.tableName);
+
+      relationsAttributes += `    @OneToMany(cascade = CascadeType.ALL, mappedBy = "${mappedByProp}")\n`;
+      relationsAttributes += `    private Collection<${targetClassName}> ${collectionAttrName};\n\n`;
+
+      relationsGettersSetters += `    public Collection<${targetClassName}> get${pascalCollectionAttr}() {\n`;
+      relationsGettersSetters += `        return ${collectionAttrName};\n    }\n\n`;
+      relationsGettersSetters += `    public void set${pascalCollectionAttr}(Collection<${targetClassName}> ${collectionAttrName}) {\n`;
+      relationsGettersSetters += `        this.${collectionAttrName} = ${collectionAttrName};\n    }\n\n`;
+    });
+  }
+
+  // Caso 6: HISTORICAL_MAIN (weak.historical_entity -> 2x @OneToMany)
   if (weak.historical_entity && weak.historical_entity.length > 0) {
     imports.add('import jakarta.persistence.OneToMany;');
     imports.add('import jakarta.persistence.CascadeType;');
@@ -412,7 +462,7 @@ function buildRelationships(details, profile, imports) {
     });
   }
 
-  // Caso 6: HISTORICAL (strong.historical_reflexive_main -> 2x @ManyToOne)
+  // Caso 7: HISTORICAL (strong.historical_reflexive_main -> 2x @ManyToOne)
   if (strong.historical_reflexive_main && strong.historical_reflexive_main.length > 0) {
     imports.add('import jakarta.persistence.ManyToOne;');
     imports.add('import jakarta.persistence.JoinColumn;');
@@ -467,7 +517,7 @@ function buildRelationships(details, profile, imports) {
     });
   }
 
-  // Caso 7: DETAIL (strong.detail_of -> @ManyToOne)
+  // Caso 8: DETAIL (strong.detail_of -> @ManyToOne)
   if (strong.detail_of && strong.detail_of.length > 0) {
     imports.add('import jakarta.persistence.ManyToOne;');
 
@@ -539,7 +589,79 @@ function buildRelationships(details, profile, imports) {
     });
   }
 
-  // Caso 8: CLASSIFIED (strong.classified_by -> @ManyToOne)
+  // Caso 9: COMPOSED (strong.composed_by -> @ManyToOne para cada entidad fuerte de la composición)
+  if (strong.composed_by && strong.composed_by.length > 0) {
+    imports.add('import jakarta.persistence.ManyToOne;');
+
+    strong.composed_by.forEach(item => {
+      const targetEntityName = typeof item === 'object' ? (item.entity || item.target_entity || item.name) : item;
+      const targetClassName = toPascalCase(targetEntityName);
+      const attrName = toCamelCase(targetEntityName);
+      const pascalAttr = toPascalCase(attrName);
+
+      let joinCols = [];
+      if (typeof item === 'object' && item.join_columns) {
+        joinCols = item.join_columns;
+      } else if (typeof item === 'object' && item.fk_column) {
+        joinCols = [{
+          name: item.fk_column || item.column,
+          referencedColumnName: item.referenced_column || item.ref_column || `id_${targetEntityName}`
+        }];
+      } else if (details.foreignKeys && details.foreignKeys.length > 0) {
+        const matchingFks = details.foreignKeys.filter(
+          fk => (fk.referencedTable || fk.ref_table || '').toLowerCase() === targetEntityName.toLowerCase()
+        );
+        if (matchingFks.length > 0) {
+          joinCols = matchingFks.map(fk => ({
+            name: fk.column || fk.fk_column,
+            referencedColumnName: fk.referencedColumn || fk.ref_column
+          }));
+        }
+      }
+
+      if (joinCols.length === 0) {
+        const pkCols = details.columns?.filter(c => c.isPk || details.primaryKeys?.includes(c.name)) || [];
+        const matchingFkCols = pkCols.filter(c => c.name.toLowerCase().includes(targetEntityName.toLowerCase()));
+
+        if (matchingFkCols.length > 0) {
+          joinCols = matchingFkCols.map(c => ({
+            name: c.name,
+            referencedColumnName: c.name.replace(new RegExp(`^${targetEntityName}_?`, 'i'), '') || c.name
+          }));
+        } else {
+          joinCols = [{
+            name: `${targetEntityName}_id`,
+            referencedColumnName: `id_${targetEntityName}`
+          }];
+        }
+      }
+
+      if (joinCols.length > 1) {
+        imports.add('import jakarta.persistence.JoinColumns;');
+        imports.add('import jakarta.persistence.JoinColumn;');
+
+        relationsAttributes += `    @JoinColumns({\n`;
+        joinCols.forEach((col, idx) => {
+          const isLast = idx === joinCols.length - 1;
+          relationsAttributes += `        @JoinColumn(name = "${col.name}", referencedColumnName = "${col.referencedColumnName}", insertable = false, updatable = false)${isLast ? '' : ','}\n`;
+        });
+        relationsAttributes += `    })\n`;
+      } else {
+        imports.add('import jakarta.persistence.JoinColumn;');
+        relationsAttributes += `    @JoinColumn(name = "${joinCols[0].name}", referencedColumnName = "${joinCols[0].referencedColumnName}", insertable = false, updatable = false)\n`;
+      }
+
+      relationsAttributes += `    @ManyToOne(optional = false)\n`;
+      relationsAttributes += `    private ${targetClassName} ${attrName};\n\n`;
+
+      relationsGettersSetters += `    public ${targetClassName} get${pascalAttr}() {\n`;
+      relationsGettersSetters += `        return ${attrName};\n    }\n\n`;
+      relationsGettersSetters += `    public void set${pascalAttr}(${targetClassName} ${attrName}) {\n`;
+      relationsGettersSetters += `        this.${attrName} = ${attrName};\n    }\n\n`;
+    });
+  }
+
+  // Caso 10: CLASSIFIED (strong.classified_by -> @ManyToOne)
   if (strong.classified_by && strong.classified_by.length > 0) {
     imports.add('import jakarta.persistence.ManyToOne;');
     imports.add('import jakarta.persistence.JoinColumn;');
@@ -566,7 +688,7 @@ function buildRelationships(details, profile, imports) {
     });
   }
 
-  // Caso 9: RECURSIVE / REFLEXIVE
+  // Caso 11: RECURSIVE / REFLEXIVE
   if (isReflexive) {
     const reflexiveInfo = getReflexiveFkInfo(details, profile);
     if (reflexiveInfo) {
