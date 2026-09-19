@@ -4,6 +4,7 @@ import { Zap } from "lucide-react"
 import TitleBar from "./components/TitleBar.jsx"
 import DropZone from "./components/DropZone.jsx"
 import OutputConsole from "./components/OutputConsole.jsx"
+import ZipConsole from "./components/ZipConsole.jsx"
 import InfoSection from "./components/InfoSection.jsx"
 import { parseDBSFile } from "./utils/dbsParser.js"
 import { buildGenerationOrder } from "./utils/idiomsCoreMapper.js"
@@ -14,7 +15,8 @@ import "./App.css"
 export default function App() {
   const [theme, setTheme] = useState("light")
   const [file, setFile] = useState(null)
-  const [output, setOutput] = useState("")
+  const [reportOutput, setReportOutput] = useState("")
+  const [generatedFiles, setGeneratedFiles] = useState([])
   const [isGenerating, setIsGenerating] = useState(false)
 
   useEffect(() => {
@@ -30,7 +32,8 @@ export default function App() {
     }
 
     setIsGenerating(true)
-    setOutput("> parsing schema ................\n> generating java entities ......... running")
+    setReportOutput("> parsing schema ................\n> generating java entities ......... running")
+    setGeneratedFiles([])
 
     try {
       // 1. Recogemos el reporte inicial con la lista de entidades y relaciones de idioms
@@ -47,23 +50,20 @@ export default function App() {
         return { entityName, details, profile }
       })
 
-      // 4. Generar el código Java en texto plano pasando la lista de datos y el xmlText
-const plainTextJavaCode = generateAllEntities(fullEntitiesData, xmlText);
-      setTimeout(() => {
-        
-        // 5. Unimos el reporte inicial de idioms arriba y el código generado abajo
-        const combinedOutput = `${report}\n\n` +
-          `// ========================================================\n` +
-          `// GENERATED JAVA ENTITIES CODE\n` +
-          `// ========================================================\n\n` +
-          plainTextJavaCode;
+      // 4. Generar los archivos Java (Retorna un arreglo de objetos: [{ filename, content }])
+      const javaFiles = generateAllEntities(fullEntitiesData, xmlText)
 
-        setOutput(combinedOutput)
+      setTimeout(() => {
+        // Asignar el reporte únicamente a la consola de output.txt
+        setReportOutput(report)
+        // Asignar los archivos generados a la consola de zip
+        setGeneratedFiles(javaFiles)
         setIsGenerating(false)
       }, 400)
 
     } catch (error) {
-      setOutput(`> parsing schema ................ ERROR\n// Error details: ${error.message}`)
+      setReportOutput(`> parsing schema ................ ERROR\n// Error details: ${error.message}`)
+      setGeneratedFiles([])
       setIsGenerating(false)
     }
   }
@@ -79,13 +79,17 @@ const plainTextJavaCode = generateAllEntities(fullEntitiesData, xmlText);
           BRIDGE
         </h1>
         <p className="blurb">
-          browse a dbschema format project file, run the generator, and get plain-text JPA Java entity files.
+          browse a dbschema format project file, run the generator, and get a zip archive with JPA Java entity files.
         </p>
       </div>
 
       <div className="grid">
         <DropZone onFile={setFile} />
-        <OutputConsole output={output} />
+        
+        <div>
+          <OutputConsole output={reportOutput} />
+          <ZipConsole javaFiles={generatedFiles} />
+        </div>
       </div>
 
       <button 
@@ -98,6 +102,16 @@ const plainTextJavaCode = generateAllEntities(fullEntitiesData, xmlText);
         <Zap size={20} aria-hidden="true" />
         {isGenerating ? "generating..." : "generate result"}
       </button>
+      <div className="headline">
+        <h1>
+          For JPA ORMs
+          <br />
+        </h1>
+        <p className="blurb">
+          Output code ready for Hibernate, but fully compatible with any JPA-based ORM like EclipseLink, ObjectDB, OpenJPA, DataNucleus, etc.
+        </p>
+      </div>
+
 
       <InfoSection />
 
