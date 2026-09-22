@@ -1,9 +1,8 @@
 import { toPascalCase, toCamelCase, mapSqlTypeToJava } from './stringFormatters.js';
 import { getEntityDetails } from './dbsEntityParser.js';
 
-/**
- * Determina el Idiom inspeccionando 'strong_entities', 'weak_entities' e 'is_reflexive'
- */
+ // Determina el Idiom inspeccionando 'strong_entities', 'weak_entities' e 'is_reflexive'
+ 
 export function resolveEntityType(profile) {
   if (!profile) return 'BASIC';
 
@@ -28,11 +27,8 @@ export function resolveEntityType(profile) {
 
   return 'BASIC';
 }
-
-/**
- * Detecta la información de la FK autoreferenciada para entidades reflexivas
- */
-function getReflexiveFkInfo(details, profile) {
+ //Detecta la información de la FK autoreferenciada para entidades reflexivas
+ function getReflexiveFkInfo(details, profile) {
   if (!profile?.is_reflexive && resolveEntityType(profile) !== 'RECURSIVE') {
     return null;
   }
@@ -63,10 +59,6 @@ function getReflexiveFkInfo(details, profile) {
   return null;
 }
 
-/**
- * Resuelve dinámicamente las columnas de unión (@JoinColumn / @JoinColumns)
- * manejando claves compuestas y referencias múltiples.
- */
 function resolveJoinColumns(details, targetEntityName, item, xmlInput) {
   if (typeof item === 'object' && item.join_columns && Array.isArray(item.join_columns) && item.join_columns.length > 0) {
     return item.join_columns.map(jc => ({
@@ -115,9 +107,7 @@ function resolveJoinColumns(details, targetEntityName, item, xmlInput) {
   }];
 }
 
-/**
- * Obtiene la lista de columnas FK asociadas a relaciones para omitir en atributos simples
- */
+// Obtiene la lista de columnas FK asociadas a relaciones para omitir en atributos simples 
 function getFkColumnsToSkip(details, profile) {
   const fkColumns = new Set();
   const strong = profile?.strong_entities || {};
@@ -190,9 +180,7 @@ function getFkColumnsToSkip(details, profile) {
   return fkColumns;
 }
 
-/**
- * Genera la clase de Clave Primaria Compuesta ({ClassName}PK.java)
- */
+//Genera la clase de Clave Primaria Compuesta ({ClassName}PK.java)
 export function generateJavaEntityPK(details) {
   const { tableName, columns = [], primaryKeys = [] } = details;
   const className = toPascalCase(tableName);
@@ -279,9 +267,7 @@ ${gettersSettersCode}    @Override
 }`;
 }
 
-/**
- * Generación de Atributos Básicos
- */
+//Generación de Atributos Básicos
 function buildBasicAttributes(details, profile, imports) {
   const { columns = [], primaryKeys = [], isCompositePk } = details;
   const fkColumnsToSkip = getFkColumnsToSkip(details, profile);
@@ -359,9 +345,7 @@ function buildBasicAttributes(details, profile, imports) {
   return { attributesCode, gettersSettersCode, pkNameCamel, pkType, mandatoryFields };
 }
 
-/**
- * Generación de Relaciones
- */
+//Generación de Relaciones
 function buildRelationships(details, profile, imports, xmlInput) {
   let relationsAttributes = '';
   let relationsGettersSetters = '';
@@ -739,9 +723,8 @@ function processEntityByIdiom(details, profile, imports, xmlInput) {
     mandatoryFields
   };
 }
-/**
- * Genera el código Java de la Entidad principal
- */
+
+//Genera el código Java de la Entidad principal
 export function generateJavaEntity(entityName, profile, xmlInput, entityDetails = null) {
   const entityType = resolveEntityType(profile);
   // Usa entityDetails si ya existe, o lo busca en el DOM xmlInput
@@ -766,11 +749,11 @@ export function generateJavaEntity(entityName, profile, xmlInput, entityDetails 
     'import java.io.Serializable;'
   ]);
 
-  // Se mantiene xmlInput (el documento XML) para resolver claves compuestas en relaciones
   const result = processEntityByIdiom(details, profile, imports, xmlInput);
 
   // NamedQueries
-  let namedQueriesStr = `@NamedQuery(name = "${className}.findAll", query = "SELECT p FROM ${className} p")`;
+  let namedQueriesStr = `//here you can implement superQuerys
+    @NamedQuery(name = "${className}.findAll", query = "SELECT p FROM ${className} p")`;
   if (isCompositePk) {
     const pkCols = columns.filter(c => c.isPk || primaryKeys.includes(c.name));
     const pkQueries = pkCols.map(c => {
@@ -882,24 +865,20 @@ public class ${className} implements Serializable {
     private static final long serialVersionUID = 1L;
 
     //
-    //
-    //seccion atributos a variables y relaciones (${entityType})
-    //
+    //attributes to variables and relationships in a ${entityType} entity
     //
 ${result.attributes}${constructorsStr}
 
     //
-    //
-    //seccion metodos getters y seters
-    //
+    //getters & seters section
     //
 ${result.gettersSetters}${equalsHashCodeStr}
 }`;
 }
 
-/**
- * Recorre todas las entidades procesando cada una según su Idiom y XML.
- */
+
+//Checar todas las entidades procesando cada una según su Idiom y XML.
+
 export function generateAllEntities(fullEntitiesData, xmlInput) {
   const generatedFiles = [];
 
@@ -920,7 +899,7 @@ export function generateAllEntities(fullEntitiesData, xmlInput) {
       });
     }
 
-    // Mantiene xmlInput como el documento DOM XML y le pasa entityDetails como 4to argumento
+    
     const mainJavaCode = generateJavaEntity(targetName, profile, xmlInput, entityDetails);
 
     generatedFiles.push({

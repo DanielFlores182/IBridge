@@ -1,9 +1,3 @@
-/**
- * Analiza el JSON de idioms y devuelve el orden topológico de generación,
- * junto con un diccionario que detalla de qué entidades depende y cuáles dependen de ella.
- * @param {Object} jsonData - El objeto JSON generado por dbsParser.js
- * @returns {Object} { generationOrder, entityProfiles }
- */
 export function buildGenerationOrder(jsonData) {
   const { entities, idioms } = jsonData;
 

@@ -1,22 +1,13 @@
-/**
- * Analiza una entidad específica en el XML de DbSchema (.dbs)
- * y extrae el detalle de sus columnas, claves primarias y atributos.
- * 
- * @param {Document|string} xmlInput - El Documento XML o el string con el XML completo
- * @param {string} tableName - El nombre de la tabla/entidad a buscar
- * @returns {Object|null} Información detallada de la entidad
- */
 export function getEntityDetails(xmlInput, tableName) {
   if (!xmlInput || !tableName) return null;
 
-  // 1. Obtener el DOM XML si pasaron un string
   let xmlDoc = xmlInput;
   if (typeof xmlInput === 'string') {
     const parser = new DOMParser();
     xmlDoc = parser.parseFromString(xmlInput, "text/xml");
   }
 
-  // 2. Buscar la tabla específica por su atributo 'name'
+  //Buscar la tabla específica por su atributo 'name'
   const tables = xmlDoc.getElementsByTagName("table");
   let targetTable = null;
 
@@ -32,7 +23,7 @@ export function getEntityDetails(xmlInput, tableName) {
     return null;
   }
 
-  // 3. Extraer Claves Primarias definidas en bloques <index unique="PRIMARY_KEY">
+  //Extrae Claves Primarias definidas en bloques <index unique="PRIMARY_KEY">
   const primaryKeyCols = [];
   const indexNodeList = targetTable.getElementsByTagName("index");
 
@@ -51,7 +42,7 @@ export function getEntityDetails(xmlInput, tableName) {
     }
   });
 
-  // 4. Extraer SOLO las columnas directas de la tabla (evitando las columnas de los índices)
+  //Extrae SOLO las columnas directas de la tabla (evitando las columnas de los índices)
   const allColumnsList = targetTable.getElementsByTagName("column");
   const columns = [];
 
@@ -67,7 +58,6 @@ export function getEntityDetails(xmlInput, tableName) {
     const decimal = col.getAttribute("decimal");
     const mandatory = col.getAttribute("mandatory") === "y";
     const pkAttr = col.getAttribute("pk") === "y";
-
     const isPk = pkAttr || primaryKeyCols.includes(name);
 
     if (isPk && !primaryKeyCols.includes(name)) {
@@ -84,15 +74,13 @@ export function getEntityDetails(xmlInput, tableName) {
     });
   });
 
-  // 5. Extraer claves foráneas (FK) locales
+  //Extraer claves foráneas (FK) locales
   const fksNodeList = targetTable.getElementsByTagName("fk");
   const foreignKeys = [];
-
   Array.from(fksNodeList).forEach(fk => {
     const fkName = fk.getAttribute("name");
     const toTable = fk.getAttribute("to_table");
     const fkType = fk.getAttribute("type");
-    
     const fkColumns = [];
     const fkColsList = fk.getElementsByTagName("fk_column");
     Array.from(fkColsList).forEach(fkCol => {

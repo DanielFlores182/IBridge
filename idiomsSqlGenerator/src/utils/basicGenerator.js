@@ -17,21 +17,12 @@ const mapTypeToJava = (sqlType) => {
   return 'Object'; // Fallback
 };
 
-/**
- * Genera archivos .java de entidad a partir del nodo XML de una tabla "basic".
- * Si la tabla tiene llave compuesta, genera también la clase PK Embeddable.
- * @param {Element} tableNode - El nodo XML <table>
- * @returns {Array} - Arreglo de objetos { filename: string, content: string }
- */
+
 export function generateBasicEntity(tableNode) {
   const tableName = tableNode.getAttribute("name");
   const className = toPascalCase(tableName);
   const camelClassName = toCamelCase(tableName);
-
-  // Extraer columnas
   const columns = Array.from(tableNode.getElementsByTagName("column"));
-  
-  // Buscar la llave primaria (Primary Key)
   const pkIndex = Array.from(tableNode.getElementsByTagName("index"))
     .find(idx => idx.getAttribute("unique") === "PRIMARY_KEY");
   
@@ -191,9 +182,7 @@ ${mainGettersSettersCode}
     filesToGenerate.push({ filename: `${className}.java`, content: mainClassContent });
 
   } 
-  // =========================================================================
   // CASO 2: LLAVE PRIMARIA SIMPLE (1 PK) - Comportamiento Original
-  // =========================================================================
   else {
     const pkName = pkColumnNames.length > 0 ? pkColumnNames[0] : "id";
     const pkJavaType = columns.find(c => c.getAttribute("name") === pkName) 

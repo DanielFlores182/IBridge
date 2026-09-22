@@ -36,27 +36,27 @@ export default function App() {
     setGeneratedFiles([])
 
     try {
-      // 1. Recogemos el reporte inicial con la lista de entidades y relaciones de idioms
+      //Obtencion del reporte inicial con la lista de entidades y relaciones de idioms
       const { report, jsonData: parsedData } = await parseDBSFile(file)
       const xmlText = await file.text()
 
-      // 2. Resolver orden y perfiles
+      //Resolver orden y perfiles
       const { generationOrder, entityProfiles } = buildGenerationOrder(parsedData)
 
-      // 3. Extraer detalle atómico de cada entidad
+      //Extraer detalle atómico de cada entidad
       const fullEntitiesData = generationOrder.map((entityName) => {
         const details = getEntityDetails(xmlText, entityName)
         const profile = entityProfiles[entityName]
         return { entityName, details, profile }
       })
 
-      // 4. Generar los archivos Java (Retorna un arreglo de objetos: [{ filename, content }])
+      //Generacion de los archivos Java (Retorna un arreglo de objetos: [{ filename, content }])
       const javaFiles = generateAllEntities(fullEntitiesData, xmlText)
 
       setTimeout(() => {
-        // Asignar el reporte únicamente a la consola de output.txt
+        // Asignacion del reporte únicamente a la consola de output.txt
         setReportOutput(report)
-        // Asignar los archivos generados a la consola de zip
+        // Asignacion de los archivos generados a la consola de .zip
         setGeneratedFiles(javaFiles)
         setIsGenerating(false)
       }, 400)

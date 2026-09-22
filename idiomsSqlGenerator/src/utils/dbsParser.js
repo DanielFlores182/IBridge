@@ -1,8 +1,3 @@
-/**
- * Procesa un archivo .dbs (XML) y cuenta las tablas, is_a, classifiers, master_detail, composition, reflexives, historical_reflexives y basics.
- * @param {File} file - El archivo a procesar
- * @returns {Promise<{ report: string, jsonData: object }>} - Retorna el texto para la consola y el JSON estructurado
- */
 export async function parseDBSFile(file) {
   if (!file) throw new Error("No hay archivo para analizar.");
   

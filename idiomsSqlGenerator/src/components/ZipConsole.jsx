@@ -49,12 +49,12 @@ export default function ZipConsole({ javaFiles }) {
     const zip = new JSZip()
     const folder = zip.folder("ibridge")
 
-    // Agregar cada archivo .java a la carpeta ibridge/ dentro del .zip
+    //add cada archivo .java a la carpeta ibridge/ dentro del .zip
     javaFiles.forEach(({ filename, content }) => {
       folder.file(filename, content)
     })
 
-    // Generar el blob y desencadenar la descarga
+    // Genera el blob y desencadenar la descarga
     const zipBlob = await zip.generateAsync({ type: "blob" })
     const url = URL.createObjectURL(zipBlob)
 
