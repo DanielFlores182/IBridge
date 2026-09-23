@@ -91,5 +91,6 @@ jobs:
             idiomsSqlGenerator/src-tauri/target/release/bundle/msi/*.msi
             idiomsSqlGenerator/src-tauri/target/release/bundle/nsis/*.exe
             idiomsSqlGenerator/src-tauri/target/release/bundle/dmg/*.dmg
+            idiomsSqlGenerator/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
