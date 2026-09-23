@@ -1,0 +1,12 @@
+DERECHOS DE AUTOR Y LICENCIA PROPIETARIA
+
+Copyright (c) 2026 Daniel Marcelo Flores Olmos. Todos los derechos reservados.
+
+El presente software y su documentación asociada son propiedad exclusiva de Daniel Marcelo Flores Olmos.
+
+QUEDA ESTRICTAMENTE PROHIBIDO:
+1. Copiar, redistribuir, alquilar, prestar o vender este software sin autorización expresa por escrito.
+2. Realizar ingeniería inversa, descompilar, desensamblar o intentar extraer el código fuente de los binarios ejecutables.
+3. Modificar, adaptar o crear obras derivadas basadas en este software.
+
+ESTE SOFTWARE SE PROPORCIONA "TAL CUAL", SIN GARANTÍA DE NINGÚN TIPO.
