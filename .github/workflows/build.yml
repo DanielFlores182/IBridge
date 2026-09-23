@@ -24,6 +24,10 @@ jobs:
 
       - name: Install Rust stable
         uses: dtolnay/rust-toolchain@stable
+        # Instala la arquitectura Intel en macOS para permitir el binario universal
+      - name: Add macOS universal targets
+        if: matrix.platform == 'macos-latest'
+        run: rustup target add x86_64-apple-darwin aarch64-apple-darwin
 
       - name: Install dependencies (Ubuntu)
         if: matrix.platform == 'ubuntu-latest'
