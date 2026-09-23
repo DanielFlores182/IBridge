@@ -40,8 +40,10 @@ jobs:
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MACOSX_DEPLOYMENT_TARGET: "10.15"
         with:
           projectPath: ./idiomsSqlGenerator
+          args: --target universal-apple-darwin
 
       # 2. Parchear el AppImage para compatibilidad universal con Linux
       - name: Patch AppImage for Universal Linux Compatibility
