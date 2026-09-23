@@ -23,6 +23,11 @@
   display: flex;
   gap: 6px;
 }
+.titlebar-icon {
+  width: 56px;        
+  height: 56px;       
+  object-fit: contain;
+}
 .titlebar .dot {
   width: 14px;
   height: 14px;

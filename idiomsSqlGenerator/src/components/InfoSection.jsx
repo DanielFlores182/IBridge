@@ -49,10 +49,7 @@ export default function InfoSection() {
               <span className="k">contact</span>
               <span className="v">corpsoda@gmail.com</span>
             </div>
-            <div className="dev-row">
-              <span className="k">repo</span>
-              <span className="v">https://github.com/DanielFlores182/IdiomsSqlGenerator.git</span>
-            </div>
+            
             <div className="dev-row">
               <span className="k">license</span>
               <span className="v">MIT</span>

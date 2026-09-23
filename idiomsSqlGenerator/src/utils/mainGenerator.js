@@ -229,7 +229,8 @@ export function generateJavaEntityPK(details) {
     return `if ((this.${name} == null && other.${name} != null) || (this.${name} != null && !this.${name}.equals(other.${name}))) return false;`;
   }).join('\n        ');
 
-  return `package ibridge;
+  return `//This code was generated thanks to the study of idioms.
+  package ibridge;
 
 ${sortedImports}
 
@@ -851,7 +852,8 @@ export function generateJavaEntity(entityName, profile, xmlInput, entityDetails 
 
   const sortedImports = Array.from(imports).sort().join('\n');
 
-  return `package ibridge;
+  return `//This code was generated thanks to the study of idioms.
+  package ibridge;
 
 ${sortedImports}
 
