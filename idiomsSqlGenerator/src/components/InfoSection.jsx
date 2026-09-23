@@ -52,7 +52,7 @@ export default function InfoSection() {
             
             <div className="dev-row">
               <span className="k">license</span>
-              <span className="v">MIT</span>
+              <span className="v">All Rights Reserved</span>
             </div>
           </div>
         </div>
