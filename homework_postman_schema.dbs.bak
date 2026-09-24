@@ -206,7 +206,6 @@
 				<column name="publicacion_id_publicacion" />
 				<column name="publicacion_fecha" />
 				<column name="publicacion_id_contacto_adm" />
-				<column name="id_proveedor" />
 			</index>
 			<fk name="fk_tarea_cloud_tarea" to_schema="TBD_homework_postPage" to_table="tarea" type="Identifying" mandatory="y" cardinality="ZeroOne" range_from="0" range_to="0" >
 				<fk_column name="id_contacto_estu" pk="id_contacto_estu" />
