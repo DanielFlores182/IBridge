@@ -14,13 +14,17 @@ export default function InfoSection() {
             file, run the generator, and it emits a plain text artifact you can pipe straight into your project in postgres databases.
           </p>
           <p>
-            no accounts, no cloud round-trips, no telemetry. everything runs local in the browser. built for developers
+            no accounts, no cloud round-trips, no telemetry. everything runs local in your pc. built for developers
             who like their tools fast, ugly, and honest.
           </p>
           <p>
-            This product was developed as part of the lead developer's thesis for a degree in Informatic Engineering, 
+            This product was developed as part of the developer's thesis for a degree in Informatic Engineering, 
             specializing in languages ​​and databases.
           </p>
+          <p>
+           web demo view
+          </p>
+          
           <div className="stack-row">
             <span className="tag">vite</span>
             <span className="tag">react</span>
