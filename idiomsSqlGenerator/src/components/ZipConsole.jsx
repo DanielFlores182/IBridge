@@ -1,6 +1,6 @@
 // src/components/ZipConsole.jsx
-import React from "react"
-import { Archive, Download } from "lucide-react"
+import React, { useState } from "react"
+import { Archive, Download, Check } from "lucide-react"
 import JSZip from "jszip"
 
 const escapeHtml = (text) => {
@@ -40,6 +40,7 @@ function buildTreeText(javaFiles) {
 }
 
 export default function ZipConsole({ javaFiles }) {
+  const [downloaded, setDownloaded] = useState(false)
   const treeText = buildTreeText(javaFiles)
   const hasFiles = javaFiles && javaFiles.length > 0
 
@@ -49,7 +50,7 @@ export default function ZipConsole({ javaFiles }) {
     const zip = new JSZip()
     const folder = zip.folder("ibridge")
 
-    //add cada archivo .java a la carpeta ibridge/ dentro del .zip
+    // add cada archivo .java a la carpeta ibridge/ dentro del .zip
     javaFiles.forEach(({ filename, content }) => {
       folder.file(filename, content)
     })
@@ -65,6 +66,12 @@ export default function ZipConsole({ javaFiles }) {
     a.click()
     document.body.removeChild(a)
     URL.revokeObjectURL(url)
+
+    // Activar estado temporal de "Code Downloaded"
+    setDownloaded(true)
+    setTimeout(() => {
+      setDownloaded(false)
+    }, 5000) // Regresa a su estado original después de 2.5 segundos
   }
 
   return (
@@ -87,8 +94,17 @@ export default function ZipConsole({ javaFiles }) {
           onClick={handleDownloadZip}
           disabled={!hasFiles}
         >
-          <Download size={18} aria-hidden="true" />
-          download code .zip
+          {downloaded ? (
+            <>
+              <Check size={18} aria-hidden="true" />
+              Code Downloaded
+            </>
+          ) : (
+            <>
+              <Download size= {18} aria-hidden="true" />
+              download code .zip
+            </>
+          )}
         </button>
       </div>
     </section>

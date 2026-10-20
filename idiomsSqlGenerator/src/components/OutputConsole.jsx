@@ -1,5 +1,6 @@
 // src/components/OutputConsole.jsx
-import { Download, Terminal } from "lucide-react"
+import { useState } from "react"
+import { Download, Terminal, Check } from "lucide-react"
 
 const SAMPLE = `> parsing schema ................ no schema
 > waiting for input ............. idle
@@ -36,6 +37,7 @@ const getHighlightedText = (text) => {
 }
 
 export default function OutputConsole({ output }) {
+  const [downloaded, setDownloaded] = useState(false)
   const displayContent = output || SAMPLE
 
   const handleDownload = () => {
@@ -51,6 +53,12 @@ export default function OutputConsole({ output }) {
     a.click()
     document.body.removeChild(a)
     URL.revokeObjectURL(url)
+
+    // Activar estado temporal de descarga exitosa
+    setDownloaded(true)
+    setTimeout(() => {
+      setDownloaded(false)
+    }, 5000) // Regresa al estado original tras 2.5 segundos
   }
 
   return (
@@ -73,8 +81,17 @@ export default function OutputConsole({ output }) {
           onClick={handleDownload}
           disabled={!output}
         >
-          <Download size={18} aria-hidden="true" />
-          download report.txt
+          {downloaded ? (
+            <>
+              <Check size={18} aria-hidden="true" />
+              Report Downloaded
+            </>
+          ) : (
+            <>
+              <Download size={18} aria-hidden="true" />
+              download report.txt
+            </>
+          )}
         </button>
       </div>
     </section>
