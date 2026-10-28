@@ -11,7 +11,8 @@ export default function InfoSection() {
         <div className="body">
           <p>
             <span className="prompt">$</span> i-bridge is a rough, offline-first code generator. drop in a database schema
-            file, run the generator, and it emits a plain text artifact you can pipe straight into your project in postgres databases.
+            file, run the generator, and it emits a plain text idioms description and a 'ibridge' folder that you can pipe straight 
+            into your project with orm-postgres databases.
           </p>
           <p>
             no accounts, no cloud round-trips, no telemetry. everything runs local in your pc. built for developers

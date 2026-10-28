@@ -23,6 +23,12 @@
 				<fk_column name="id_tipo_archivo" pk="id_tipo_archivo" />
 			</fk>
 		</table>
+		<table name="auto" prior="a" >
+			<column name="id_auto" type="INT" mandatory="y" />
+			<index name="pk_auto" unique="PRIMARY_KEY" >
+				<column name="id_auto" />
+			</index>
+		</table>
 		<table name="contacto_admin" prior="contacto_admi" >
 			<column name="user_n_id_contacto" prior="userN_id_contacto" type="INT" mandatory="y" />
 			<index name="pk_contacto_admin" unique="PRIMARY_KEY" >
@@ -95,7 +101,15 @@
 				<fk_column name="id_copiloto" pk="id_piloto" />
 			</fk>
 		</table>
-		<table name="persona" prior="perso" />
+		<table name="persona" prior="perso" >
+			<column name="id_persona" type="INT" mandatory="y" />
+			<index name="pk_persona" unique="PRIMARY_KEY" >
+				<column name="id_persona" />
+			</index>
+			<fk name="fk_persona_auto" to_schema="TBD_homework_postPage" to_table="auto" type="ManyToMany" mandatory="y" cardinality="ZeroMore" range_from="0" range_to="0" >
+				<fk_column name="id_persona" pk="id_auto" />
+			</fk>
+		</table>
 		<table name="piloto" prior="pilto" >
 			<column name="id_piloto" type="INT" mandatory="y" />
 			<column name="nombre" type="VARCHAR" length="9999999" mandatory="y" />
@@ -290,28 +304,29 @@
 			</callout>
 		</diagram>
 		<diagram name="Diagram_homework_postPage" id="c0399b44-b161-4303-8151-5d0f0bf8c370" show_relation="cascade" >
-			<entity schema="TBD_homework_postPage" name="archivo" color="C1D8EE" x="722" y="266" />
-			<entity schema="TBD_homework_postPage" name="contacto_admin" color="C1D8EE" x="361" y="57" />
-			<entity schema="TBD_homework_postPage" name="contacto_estudiante" color="C1D8EE" x="285" y="152" />
-			<entity schema="TBD_homework_postPage" name="funcion" color="C1D8EE" x="608" y="646" />
-			<entity schema="TBD_homework_postPage" name="funcion_ui" color="C1D8EE" x="855" y="646" />
-			<entity schema="TBD_homework_postPage" name="funciones_rol" color="C1D8EE" x="399" y="646" />
-			<entity schema="TBD_homework_postPage" name="h_piloto" color="C1D8EE" x="1235" y="665" />
-			<entity schema="TBD_homework_postPage" name="persona" color="C1D8EE" x="1159" y="76" />
-			<entity schema="TBD_homework_postPage" name="piloto" color="C1D8EE" x="1235" y="551" />
-			<entity schema="TBD_homework_postPage" name="proveedor_cloud" color="C1D8EE" x="684" y="513" />
-			<entity schema="TBD_homework_postPage" name="publicacion" color="C1D8EE" x="646" y="57" />
-			<entity schema="TBD_homework_postPage" name="rol" color="C1D8EE" x="152" y="627" />
-			<entity schema="TBD_homework_postPage" name="rol_usuario" color="C1D8EE" x="95" y="418" />
-			<entity schema="TBD_homework_postPage" name="sesion" color="C1D8EE" x="76" y="266" />
-			<entity schema="TBD_homework_postPage" name="tarea" color="C1D8EE" x="361" y="266" />
-			<entity schema="TBD_homework_postPage" name="tarea_cloud" color="C1D8EE" x="361" y="456" />
-			<entity schema="TBD_homework_postPage" name="tarea_digital" color="3986C1" x="893" y="456" />
-			<entity schema="TBD_homework_postPage" name="tipo_archivo" color="C1D8EE" x="1064" y="247" />
-			<entity schema="TBD_homework_postPage" name="tipo_publicacion" color="C1D8EE" x="931" y="57" />
-			<entity schema="TBD_homework_postPage" name="trabajador" color="C1D8EE" x="1216" y="380" />
-			<entity schema="TBD_homework_postPage" name="ui" color="C1D8EE" x="1064" y="646" />
-			<entity schema="TBD_homework_postPage" name="user_n" color="C1D8EE" x="57" y="95" />
+			<entity schema="TBD_homework_postPage" name="archivo" color="C1D8EE" x="722" y="285" />
+			<entity schema="TBD_homework_postPage" name="auto" color="C1D8EE" x="1121" y="171" />
+			<entity schema="TBD_homework_postPage" name="contacto_admin" color="C1D8EE" x="361" y="76" />
+			<entity schema="TBD_homework_postPage" name="contacto_estudiante" color="C1D8EE" x="285" y="171" />
+			<entity schema="TBD_homework_postPage" name="funcion" color="C1D8EE" x="608" y="665" />
+			<entity schema="TBD_homework_postPage" name="funcion_ui" color="C1D8EE" x="855" y="665" />
+			<entity schema="TBD_homework_postPage" name="funciones_rol" color="C1D8EE" x="399" y="665" />
+			<entity schema="TBD_homework_postPage" name="h_piloto" color="C1D8EE" x="1235" y="684" />
+			<entity schema="TBD_homework_postPage" name="persona" color="C1D8EE" x="1121" y="57" />
+			<entity schema="TBD_homework_postPage" name="piloto" color="C1D8EE" x="1235" y="570" />
+			<entity schema="TBD_homework_postPage" name="proveedor_cloud" color="C1D8EE" x="684" y="532" />
+			<entity schema="TBD_homework_postPage" name="publicacion" color="C1D8EE" x="646" y="76" />
+			<entity schema="TBD_homework_postPage" name="rol" color="C1D8EE" x="152" y="646" />
+			<entity schema="TBD_homework_postPage" name="rol_usuario" color="C1D8EE" x="95" y="437" />
+			<entity schema="TBD_homework_postPage" name="sesion" color="C1D8EE" x="76" y="285" />
+			<entity schema="TBD_homework_postPage" name="tarea" color="C1D8EE" x="361" y="285" />
+			<entity schema="TBD_homework_postPage" name="tarea_cloud" color="C1D8EE" x="361" y="475" />
+			<entity schema="TBD_homework_postPage" name="tarea_digital" color="3986C1" x="893" y="475" />
+			<entity schema="TBD_homework_postPage" name="tipo_archivo" color="C1D8EE" x="1064" y="266" />
+			<entity schema="TBD_homework_postPage" name="tipo_publicacion" color="C1D8EE" x="931" y="76" />
+			<entity schema="TBD_homework_postPage" name="trabajador" color="C1D8EE" x="1235" y="380" />
+			<entity schema="TBD_homework_postPage" name="ui" color="C1D8EE" x="1064" y="665" />
+			<entity schema="TBD_homework_postPage" name="user_n" color="C1D8EE" x="57" y="114" />
 		</diagram>
 	</diagram_group>
 </project>
