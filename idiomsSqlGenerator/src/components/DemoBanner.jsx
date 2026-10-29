@@ -20,7 +20,7 @@ export default function DemoBanner() {
 
   return (
     <div style={{ background: "#fef3c7", padding: 6, textAlign: "center", fontSize: 13 }}>
-      Versión de prueba: te quedan {days} día(s)
+      Demo version: {days} day(s) left
     </div>
   );
 }

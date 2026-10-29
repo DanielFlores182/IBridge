@@ -23,7 +23,7 @@ export default function InfoSection() {
             specializing in languages ​​and databases.
           </p>
           <p>
-           web demo view
+           demo view
           </p>
           
           <div className="stack-row">
