@@ -6,6 +6,7 @@ import DropZone from "./components/DropZone.jsx"
 import OutputConsole from "./components/OutputConsole.jsx"
 import ZipConsole from "./components/ZipConsole.jsx"
 import InfoSection from "./components/InfoSection.jsx"
+import DemoBanner from "./components/DemoBanner.jsx"
 import { parseDBSFile } from "./utils/dbsParser.js"
 import { buildGenerationOrder } from "./utils/idiomsCoreMapper.js"
 import { getEntityDetails } from "./utils/dbsEntityParser.js"
@@ -114,7 +115,7 @@ export default function App() {
 
 
       <InfoSection />
-
+      <DemoBanner/>
       <p className="footer mono-caps">
         i-bridge v1.0 · {theme === "dark" ? "grey-amber build" : "matcha-light build"}
       </p>
