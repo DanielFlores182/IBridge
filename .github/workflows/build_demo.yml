@@ -9,7 +9,7 @@ on:
       days:
         description: 'Días de validez desde la compilación (se ignora si llenas expiry_date)'
         required: false
-        default: '30'
+        default: '14'
       expiry_date:
         description: 'Fecha fija de caducidad, formato AAAA-MM-DD (ej: 2026-12-25). Tiene prioridad sobre "days".'
         required: false
@@ -20,7 +20,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: ['ubuntu-latest', 'windows-latest']
+        include:
+          - platform: 'ubuntu-latest'
+            args: ''
+          - platform: 'windows-latest'
+            args: ''
+          - platform: 'macos-latest'
+            args: '--target universal-apple-darwin'
 
     runs-on: ${{ matrix.platform }}
     steps:
@@ -34,6 +40,10 @@ jobs:
 
       - name: Install Rust stable
         uses: dtolnay/rust-toolchain@stable
+
+      - name: Add macOS universal targets
+        if: matrix.platform == 'macos-latest'
+        run: rustup target add x86_64-apple-darwin aarch64-apple-darwin
 
       - name: Install dependencies (Ubuntu)
         if: matrix.platform == 'ubuntu-latest'
@@ -55,8 +65,15 @@ jobs:
           BUILD_UNIX=$(date +%s)
 
           if [ -n "$EXPIRY_DATE_INPUT" ]; then
-            # Fecha fija: caduca a las 23:59:59 UTC de ese día
-            EXPIRY=$(date -u -d "${EXPIRY_DATE_INPUT} 23:59:59" +%s)
+            # Fecha fija: caduca a las 23:59:59 UTC de ese día.
+            # Se usa python3 (disponible en Ubuntu, Windows y macOS) en vez de
+            # `date -d`, porque el `date` de macOS (BSD) no soporta esa opción.
+            EXPIRY=$(python3 -c "
+          import datetime
+          d = datetime.datetime.strptime('${EXPIRY_DATE_INPUT} 23:59:59', '%Y-%m-%d %H:%M:%S')
+          d = d.replace(tzinfo=datetime.timezone.utc)
+          print(int(d.timestamp()))
+          ")
           else
             EXPIRY=$((BUILD_UNIX + DAYS_INPUT * 86400))
           fi
@@ -65,15 +82,77 @@ jobs:
           echo "DEMO_EXPIRY_UNIX=$EXPIRY" >> $GITHUB_ENV
           echo "DEMO_BUYER=$BUYER_INPUT" >> $GITHUB_ENV
           echo "Comprador: $BUYER_INPUT"
-          echo "Caduca (UTC): $(date -u -d @$EXPIRY)"
+          python3 -c "import datetime; print('Caduca (UTC):', datetime.datetime.fromtimestamp($EXPIRY, datetime.timezone.utc))"
 
       - name: Build Tauri App (demo)
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DEMO_SECRET: ${{ secrets.DEMO_SECRET }}
+          MACOSX_DEPLOYMENT_TARGET: "10.15"
         with:
           projectPath: ./idiomsSqlGenerator
+          args: ${{ matrix.args }}
+
+      # Igual que en tu workflow normal: compatibilidad universal con Linux (CachyOS, Arch, Fedora, etc.)
+      - name: Patch AppImage for Universal Linux Compatibility
+        if: matrix.platform == 'ubuntu-latest'
+        run: |
+          cd ./idiomsSqlGenerator/src-tauri/target/release/bundle/appimage
+          APPIMAGE=$(ls *.AppImage | head -n 1)
+          chmod +x "$APPIMAGE"
+
+          "./$APPIMAGE" --appimage-extract
+
+          rm -f squashfs-root/usr/lib/libEGL* squashfs-root/usr/lib/libGL* squashfs-root/usr/lib/libgbm* squashfs-root/usr/lib/libwayland*
+
+          curl -sLO https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x appimagetool-x86_64.AppImage
+          ARCH=x86_64 ./appimagetool-x86_64.AppImage --appimage-extract-and-run squashfs-root "$APPIMAGE"
+          rm -rf squashfs-root appimagetool-x86_64.AppImage
+
+      # Paquete adicional, específico para Arch/CachyOS: no depende de dpkg ni de un
+      # gestor de paquetes, solo del binario + las librerías del sistema (webkit2gtk,
+      # gtk3) que CachyOS/Arch ya suelen traer instaladas.
+      - name: Package tar.gz for Arch / CachyOS
+        if: matrix.platform == 'ubuntu-latest'
+        run: |
+          set -e
+          BIN_DIR=./idiomsSqlGenerator/src-tauri/target/release
+          BIN_NAME=$(grep -m1 '^name' ./idiomsSqlGenerator/src-tauri/Cargo.toml | sed -E 's/.*"(.+)".*/\1/')
+          OUT=idiomsbridge-cachyos
+          mkdir -p "$OUT"
+          cp "$BIN_DIR/$BIN_NAME" "$OUT/idiomsbridge"
+          chmod +x "$OUT/idiomsbridge"
+
+          cat > "$OUT/README.txt" << 'EOF'
+          Idioms Bridge — build para Arch / CachyOS (y derivados)
+
+          Requisitos (normalmente ya instalados en CachyOS):
+            sudo pacman -S --needed webkit2gtk-4.1 gtk3 libappindicator-gtk3 librsvg
+
+          Para ejecutar:
+            chmod +x idiomsbridge
+            ./idiomsbridge
+
+          (Opcional) para lanzarlo desde el menú de aplicaciones, copia idiomsbridge.desktop
+          a ~/.local/share/applications/ y ajusta la ruta "Exec=" dentro de ese archivo
+          apuntando a donde dejaste el binario.
+          EOF
+
+          cat > "$OUT/idiomsbridge.desktop" << EOF
+          [Desktop Entry]
+          Type=Application
+          Name=Idioms Bridge
+          Exec=$PWD/$OUT/idiomsbridge
+          Terminal=false
+          Categories=Utility;
+          EOF
+
+          # Quita la sangría que deja el bloque YAML de arriba
+          sed -i 's/^[[:space:]]*//' "$OUT/README.txt" "$OUT/idiomsbridge.desktop"
+
+          tar -czf "idiomsbridge-cachyos.tar.gz" "$OUT"
 
       - name: Subir instalador como artefacto
         uses: actions/upload-artifact@v4
@@ -83,4 +162,9 @@ jobs:
           if-no-files-found: error
           path: |
             idiomsSqlGenerator/src-tauri/target/release/bundle/deb/*.deb
+            idiomsSqlGenerator/src-tauri/target/release/bundle/appimage/*.AppImage
+            idiomsSqlGenerator/src-tauri/target/release/bundle/msi/*.msi
             idiomsSqlGenerator/src-tauri/target/release/bundle/nsis/*.exe
+            idiomsSqlGenerator/src-tauri/target/release/bundle/dmg/*.dmg
+            idiomsSqlGenerator/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+            idiomsbridge-cachyos.tar.gz
