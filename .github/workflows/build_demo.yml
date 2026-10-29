@@ -65,8 +65,15 @@ jobs:
           BUILD_UNIX=$(date +%s)
 
           if [ -n "$EXPIRY_DATE_INPUT" ]; then
-            # Fecha fija: caduca a las 23:59:59 UTC de ese día
-            EXPIRY=$(date -u -d "${EXPIRY_DATE_INPUT} 23:59:59" +%s)
+            # Fecha fija: caduca a las 23:59:59 UTC de ese día.
+            # Se usa python3 (disponible en Ubuntu, Windows y macOS) en vez de
+            # `date -d`, porque el `date` de macOS (BSD) no soporta esa opción.
+            EXPIRY=$(python3 -c "
+          import datetime
+          d = datetime.datetime.strptime('${EXPIRY_DATE_INPUT} 23:59:59', '%Y-%m-%d %H:%M:%S')
+          d = d.replace(tzinfo=datetime.timezone.utc)
+          print(int(d.timestamp()))
+          ")
           else
             EXPIRY=$((BUILD_UNIX + DAYS_INPUT * 86400))
           fi
@@ -75,7 +82,7 @@ jobs:
           echo "DEMO_EXPIRY_UNIX=$EXPIRY" >> $GITHUB_ENV
           echo "DEMO_BUYER=$BUYER_INPUT" >> $GITHUB_ENV
           echo "Comprador: $BUYER_INPUT"
-          echo "Caduca (UTC): $(date -u -d @$EXPIRY)"
+          python3 -c "import datetime; print('Caduca (UTC):', datetime.datetime.fromtimestamp($EXPIRY, datetime.timezone.utc))"
 
       - name: Build Tauri App (demo)
         uses: tauri-apps/tauri-action@v0
