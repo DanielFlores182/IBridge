@@ -1,3 +1,7 @@
+### License
+
+This project is proprietary and non-commercial. See the [LICENSE](LICENSE) file for full copyright ownership and commercial restriction terms.
+
 # iBridge Tool
 
 > **Congratulations!! You got a demo version of the iBridge tool — let's go through!!**  
