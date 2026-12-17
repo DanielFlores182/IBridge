@@ -1,5 +1,6 @@
-Congratulations !! you get a demo version of the iBridge tool until 25th of december of 2026
-            lets go through!!
+Congratulations !! you get a demo version of the iBridge tool lets go through!!
+
+**want to donate the project? read our contacts at the end of the readme
 ============================================================================================================
                                             installation process
 ============================================================================================================
@@ -137,3 +138,7 @@ Kevin Huayllas
 &
 Jhoel Mamani
 adamjhoelmc@gmail.com
+============================================================================================================
+                           Don't forget to donate so that we can continue our research!!!
+============================================================================================================
+
