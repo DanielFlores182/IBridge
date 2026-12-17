@@ -1,4 +1,4 @@
-# iBridge (Demo)
+# iBridge Tool
 
 > **Congratulations!! You got a demo version of the iBridge tool — let's go through!!**  
 > Want to donate to the project? Check our contacts and donation note at the end of this README.
