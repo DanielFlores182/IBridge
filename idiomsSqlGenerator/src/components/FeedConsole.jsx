@@ -18,7 +18,7 @@
 //Conceptual: a lot of key propagations 
 //Conceptual: classified should not be classifier at the same time   
 //Conceptual: is_a weak entity should have more attributes  strong entity
-//Coceptual: many to many reltionship will be implemeted as composition 
+//Coceptual & warning : many to many reltionship will be implemeted as composition 
 
 // src/components/OutputConsole.jsx
 import { useState } from "react"
