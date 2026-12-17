@@ -142,3 +142,4 @@ adamjhoelmc@gmail.com
                            Don't forget to donate so that we can continue our research!!!
 ============================================================================================================
 
+<img width="1029" height="1599" alt="WhatsApp Image 2026-12-16 at 8 29 29 PM" src="https://github.com/user-attachments/assets/d72ea932-6cd6-4389-b87a-c925e55cb450" />
