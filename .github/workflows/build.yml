@@ -56,7 +56,7 @@ jobs:
           projectPath: ./idiomsSqlGenerator
           args: ${{ matrix.args }}
 
-      # 2. Parchear el AppImage para compatibilidad universal con Linux (CachyOS, Arch, Fedora, etc.)
+       # 2. Parchear el AppImage para compatibilidad universal con Linux (CachyOS, Arch, Fedora, etc.)
       - name: Patch AppImage for Universal Linux Compatibility
         if: matrix.platform == 'ubuntu-latest'
         run: |
@@ -83,7 +83,7 @@ jobs:
           mv -f patched.AppImage "$APPIMAGE"
           chmod +x "$APPIMAGE"
           rm -rf squashfs-root appimagetool-x86_64.AppImage
-
+          
       # 3. Publicar los ejecutables finales en GitHub Releases
       - name: Create Release and Upload Assets
         uses: softprops/action-gh-release@v2
