@@ -1,7 +1,7 @@
 {
   "name": "idioms_sql_generator",
   "private": true,
-  "license": "UNLICENSED",
+  "license": "SEE LICENSE IN LICENSE",
   "version": "1.0.0",
   "type": "module",
   "scripts": {
