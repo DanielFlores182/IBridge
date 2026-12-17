@@ -64,16 +64,19 @@ jobs:
           APPIMAGE=$(ls *.AppImage | head -n 1)
           chmod +x "$APPIMAGE"
 
-          # Extraer la AppImage original
-          "./$APPIMAGE" --appimage-extract
+          rm -rf squashfs-root
+          # Extraer sin depender de FUSE en el runner
+          APPIMAGE_EXTRACT_AND_RUN=1 "./$APPIMAGE" --appimage-extract
 
           # Eliminar las librerías gráficas conflictivas de Ubuntu
           rm -f squashfs-root/usr/lib/libEGL* squashfs-root/usr/lib/libGL* squashfs-root/usr/lib/libgbm* squashfs-root/usr/lib/libwayland*
 
-          # Descargar appimagetool y re-empaquetar
+          # Empaquetar en un archivo temporal y luego reemplazar el original
           curl -sLO https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
           chmod +x appimagetool-x86_64.AppImage
-          ARCH=x86_64 ./appimagetool-x86_64.AppImage --appimage-extract-and-run squashfs-root "$APPIMAGE"
+          ARCH=x86_64 ./appimagetool-x86_64.AppImage --appimage-extract-and-run squashfs-root patched.AppImage
+          mv -f patched.AppImage "$APPIMAGE"
+          chmod +x "$APPIMAGE"
           rm -rf squashfs-root appimagetool-x86_64.AppImage
 
       # 3. Publicar los ejecutables finales en GitHub Releases
